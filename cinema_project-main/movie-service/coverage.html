@@ -1,0 +1,945 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>entity: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">movie-service/internal/module/movie/entity/movie.go (100.0%)</option>
+				
+				<option value="file1">movie-service/internal/module/movie/entity/types.go (75.0%)</option>
+				
+				<option value="file2">movie-service/internal/module/room/entity/room.go (100.0%)</option>
+				
+				<option value="file3">movie-service/internal/module/room/entity/types.go (83.3%)</option>
+				
+				<option value="file4">movie-service/internal/module/seat/entity/seat.go (100.0%)</option>
+				
+				<option value="file5">movie-service/internal/module/seat/entity/types.go (83.3%)</option>
+				
+				<option value="file6">movie-service/internal/module/showtime/entity/showtime.go (100.0%)</option>
+				
+				<option value="file7">movie-service/internal/module/showtime/entity/types.go (46.2%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package entity
+
+import (
+        "time"
+
+        "github.com/uptrace/bun"
+)
+
+type MovieStatus string
+
+const (
+        MovieStatusUpcoming MovieStatus = "UPCOMING"
+        MovieStatusShowing  MovieStatus = "SHOWING"
+        MovieStatusEnded    MovieStatus = "ENDED"
+)
+
+type Genre struct {
+        bun.BaseModel `bun:"table:genres,alias:g"`
+
+        Id          string  `bun:"id,pk" json:"id"`
+        Name        string  `bun:"name,notnull,unique" json:"name"`
+        Slug        string  `bun:"slug,notnull,unique" json:"slug"`
+        Description *string `bun:"description" json:"description"`
+}
+
+type MovieGenre struct {
+        bun.BaseModel `bun:"table:movie_genres,alias:mg"`
+
+        Id        string    `bun:"id,pk" json:"id"`
+        MovieId   string    `bun:"movie_id,notnull" json:"movie_id"`
+        GenreId   string    `bun:"genre_id,notnull" json:"genre_id"`
+        CreatedAt time.Time `bun:"created_at,nullzero,notnull,default:current_timestamp" json:"created_at"`
+
+        Movie *Movie `bun:"rel:belongs-to,join:movie_id=id" json:"movie,omitempty"`
+        Genre *Genre `bun:"rel:belongs-to,join:genre_id=id" json:"genre,omitempty"`
+}
+
+type Movie struct {
+        bun.BaseModel `bun:"table:movies,alias:m"`
+
+        Id          string      `bun:"id,pk" json:"id"`
+        Title       string      `bun:"title,notnull" json:"title"`
+        Slug        string      `bun:"slug,notnull" json:"slug"`
+        Director    string      `bun:"director" json:"director"`
+        Cast        string      `bun:"cast" json:"cast"`
+        Duration    int         `bun:"duration,notnull" json:"duration"`
+        ReleaseDate *time.Time  `bun:"release_date,type:date" json:"release_date"`
+        Description string      `bun:"description" json:"description"`
+        TrailerURL  string      `bun:"trailer_url" json:"trailer_url"`
+        PosterURL   string      `bun:"poster_url" json:"poster_url"`
+        Status      MovieStatus `bun:"status,notnull" json:"status"`
+        CreatedAt   *time.Time  `bun:"created_at,nullzero,default:current_timestamp" json:"created_at"`
+        UpdatedAt   *time.Time  `bun:"updated_at" json:"updated_at"`
+
+        MovieGenres []*MovieGenre `bun:"rel:has-many,join:id=movie_id" json:"movie_genres,omitempty"`
+        Genres      []*Genre      `bun:"-" json:"genres,omitempty"` // Computed field
+}
+
+func (m *Movie) IsValid() bool <span class="cov8" title="1">{
+        if m.Title == "" || m.Duration &lt;= 0 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+
+func (m *Movie) CanTransitionTo(newStatus MovieStatus) bool <span class="cov8" title="1">{
+        switch m.Status </span>{
+        case MovieStatusUpcoming:<span class="cov8" title="1">
+                return newStatus == MovieStatusShowing</span>
+        case MovieStatusShowing:<span class="cov8" title="1">
+                return newStatus == MovieStatusEnded</span>
+        default:<span class="cov8" title="1">
+                return false</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package entity
+
+import "time"
+
+// Request DTOs
+type CreateMovieRequest struct {
+        Title       string     `json:"title" binding:"required,min=1,max=255"`
+        Director    string     `json:"director,omitempty"`
+        Cast        string     `json:"cast,omitempty"`
+        Genres      []string   `json:"genres,omitempty"`
+        Duration    int        `json:"duration" binding:"required,min=1"`
+        ReleaseDate *time.Time `json:"release_date,omitempty"`
+        Description string     `json:"description,omitempty"`
+        TrailerURL  string     `json:"trailer_url,omitempty"`
+        PosterURL   string     `json:"poster_url,omitempty"`
+        Status      string     `json:"status,omitempty"`
+}
+
+type UpdateMovieRequest struct {
+        Title       string     `json:"title" binding:"required,min=1,max=255"`
+        Director    string     `json:"director,omitempty"`
+        Cast        string     `json:"cast,omitempty"`
+        Genres      []string   `json:"genres,omitempty"`
+        Duration    int        `json:"duration" binding:"required,min=1"`
+        ReleaseDate *time.Time `json:"release_date,omitempty"`
+        Description string     `json:"description,omitempty"`
+        TrailerURL  string     `json:"trailer_url,omitempty"`
+        PosterURL   string     `json:"poster_url,omitempty"`
+        Status      string     `json:"status,omitempty"`
+}
+
+type UpdateMovieStatusRequest struct {
+        Status string `json:"status" binding:"required,oneof=upcoming showing ended UPCOMING SHOWING ENDED"`
+}
+
+type GetMoviesQuery struct {
+        Page   int    `form:"page,default=1" binding:"min=1"`
+        Size   int    `form:"size,default=10" binding:"min=1,max=100"`
+        Search string `form:"search"`
+        Status string `form:"status" binding:"omitempty,oneof=upcoming showing ended UPCOMING SHOWING ENDED"`
+}
+
+type MovieResponse struct {
+        Id          string     `json:"id"`
+        Title       string     `json:"title"`
+        Director    string     `json:"director,omitempty"`
+        Cast        string     `json:"cast,omitempty"`
+        Genres      []string   `json:"genres,omitempty"`
+        Duration    int        `json:"duration"`
+        ReleaseDate *time.Time `json:"release_date,omitempty"`
+        Description string     `json:"description,omitempty"`
+        TrailerURL  string     `json:"trailer_url,omitempty"`
+        PosterURL   string     `json:"poster_url,omitempty"`
+        Status      string     `json:"status"`
+        CreatedAt   *time.Time `json:"created_at"`
+        UpdatedAt   *time.Time `json:"updated_at,omitempty"`
+}
+
+type GetMoviesResponse struct {
+        Movies []*MovieResponse `json:"movies"`
+        Meta   *MetaResponse    `json:"meta"`
+        Hello  string           `json:"hello""`
+}
+
+type MetaResponse struct {
+        Page       int `json:"page"`
+        Size       int `json:"size"`
+        Total      int `json:"total"`
+        TotalPages int `json:"total_pages"`
+}
+
+// Helper functions to convert between DTOs and entities
+func (r *CreateMovieRequest) ToEntity() *Movie <span class="cov8" title="1">{
+        movie := &amp;Movie{
+                Title:       r.Title,
+                Director:    r.Director,
+                Cast:        r.Cast,
+                Duration:    r.Duration,
+                ReleaseDate: r.ReleaseDate,
+                Description: r.Description,
+                TrailerURL:  r.TrailerURL,
+                PosterURL:   r.PosterURL,
+        }
+
+        movie.Status = MovieStatusUpcoming
+        if r.Status != "" </span><span class="cov8" title="1">{
+                movie.Status = MovieStatus(r.Status)
+        }</span>
+
+        <span class="cov8" title="1">return movie</span>
+}
+
+func (r *UpdateMovieRequest) ToEntity(id string) *Movie <span class="cov0" title="0">{
+        movie := &amp;Movie{
+                Id:          id,
+                Title:       r.Title,
+                Director:    r.Director,
+                Cast:        r.Cast,
+                Duration:    r.Duration,
+                ReleaseDate: r.ReleaseDate,
+                Description: r.Description,
+                TrailerURL:  r.TrailerURL,
+                PosterURL:   r.PosterURL,
+        }
+
+        if r.Status != "" </span><span class="cov0" title="0">{
+                movie.Status = MovieStatus(r.Status)
+        }</span>
+
+        <span class="cov0" title="0">return movie</span>
+}
+
+func ToMovieResponse(movie *Movie) *MovieResponse <span class="cov8" title="1">{
+        genres := make([]string, len(movie.MovieGenres))
+        for i, genre := range movie.MovieGenres </span><span class="cov0" title="0">{
+                genres[i] = genre.Genre.Name
+        }</span>
+
+        <span class="cov8" title="1">return &amp;MovieResponse{
+                Id:          movie.Id,
+                Title:       movie.Title,
+                Director:    movie.Director,
+                Cast:        movie.Cast,
+                Genres:      genres,
+                Duration:    movie.Duration,
+                ReleaseDate: movie.ReleaseDate,
+                Description: movie.Description,
+                TrailerURL:  movie.TrailerURL,
+                PosterURL:   movie.PosterURL,
+                Status:      string(movie.Status),
+                CreatedAt:   movie.CreatedAt,
+                UpdatedAt:   movie.UpdatedAt,
+        }</span>
+}
+
+func ToMoviesResponse(movies []*Movie, page, size, total int) *GetMoviesResponse <span class="cov8" title="1">{
+        movieResponses := make([]*MovieResponse, len(movies))
+        for i, movie := range movies </span><span class="cov8" title="1">{
+                movieResponses[i] = ToMovieResponse(movie)
+        }</span>
+
+        <span class="cov8" title="1">totalPages := (total + size - 1) / size // Ceiling division
+        if totalPages == 0 </span><span class="cov8" title="1">{
+                totalPages = 1
+        }</span>
+
+        <span class="cov8" title="1">return &amp;GetMoviesResponse{
+                Movies: movieResponses,
+                Meta: &amp;MetaResponse{
+                        Page:       page,
+                        Size:       size,
+                        Total:      total,
+                        TotalPages: totalPages,
+                },
+                Hello: "world_ok!",
+        }</span>
+}
+
+type MovieStat struct {
+        Status string `bun:"status"`
+        Count  int64  `bun:"count"`
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package entity
+
+import (
+        "time"
+
+        "github.com/uptrace/bun"
+)
+
+type RoomStatus string
+
+const (
+        RoomStatusActive      RoomStatus = "ACTIVE"
+        RoomStatusInactive    RoomStatus = "INACTIVE"
+        RoomStatusMaintenance RoomStatus = "MAINTENANCE"
+)
+
+type RoomType string
+
+const (
+        RoomTypeStandard RoomType = "STANDARD"
+        RoomTypeVIP      RoomType = "VIP"
+        RoomTypeIMAX     RoomType = "IMAX"
+)
+
+type Room struct {
+        bun.BaseModel `bun:"table:rooms,alias:r"`
+
+        Id         string     `bun:"id,pk" json:"id"`
+        RoomNumber int        `bun:"room_number,notnull,unique" json:"room_number"`
+        Capacity   int        `bun:"capacity,notnull" json:"capacity"`
+        RoomType   RoomType   `bun:"room_type,notnull" json:"room_type"`
+        Status     RoomStatus `bun:"status,notnull,default:'ACTIVE'" json:"status"`
+        CreatedAt  time.Time  `bun:"created_at,nullzero,default:current_timestamp" json:"created_at"`
+        UpdatedAt  *time.Time `bun:"updated_at" json:"updated_at,omitempty"`
+}
+
+func (r *Room) IsValid() bool <span class="cov8" title="1">{
+        if r.RoomNumber &lt;= 0 || r.Capacity &lt;= 0 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package entity
+
+import "movie-service/internal/pkg/paging"
+
+type CreateRoomRequest struct {
+        RoomNumber int      `json:"room_number" binding:"required,min=1"`
+        Capacity   int      `json:"capacity" binding:"required,min=1"`
+        RoomType   RoomType `json:"room_type" binding:"required"`
+}
+
+type UpdateRoomRequest struct {
+        RoomNumber *int        `json:"room_number,omitempty" binding:"omitempty,min=1"`
+        Capacity   *int        `json:"capacity,omitempty" binding:"omitempty,min=1"`
+        RoomType   *RoomType   `json:"room_type,omitempty"`
+        Status     *RoomStatus `json:"status,omitempty"`
+}
+
+type GetRoomsQuery struct {
+        Page     int        `form:"page,default=1" binding:"min=1"`
+        Size     int        `form:"size,default=10" binding:"min=1,max=100"`
+        Search   string     `form:"search"`
+        RoomType RoomType   `form:"room_type"`
+        Status   RoomStatus `form:"status"`
+}
+
+type RoomResponse struct {
+        Id         string     `json:"id"`
+        RoomNumber int        `json:"room_number"`
+        Capacity   int        `json:"capacity"`
+        RoomType   RoomType   `json:"room_type"`
+        Status     RoomStatus `json:"status"`
+        CreatedAt  string     `json:"created_at"`
+        UpdatedAt  *string    `json:"updated_at,omitempty"`
+}
+
+type RoomsResponse struct {
+        Data   []*RoomResponse  `json:"data"`
+        Paging *paging.PageInfo `json:"paging"`
+}
+
+func ToRoomResponse(room *Room) *RoomResponse <span class="cov8" title="1">{
+        if room == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">resp := &amp;RoomResponse{
+                Id:         room.Id,
+                RoomNumber: room.RoomNumber,
+                Capacity:   room.Capacity,
+                RoomType:   room.RoomType,
+                Status:     room.Status,
+                CreatedAt:  room.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+        }
+
+        if room.UpdatedAt != nil </span><span class="cov0" title="0">{
+                updatedAt := room.UpdatedAt.Format("2006-01-02T15:04:05Z07:00")
+                resp.UpdatedAt = &amp;updatedAt
+        }</span>
+
+        <span class="cov8" title="1">return resp</span>
+}
+
+func ToRoomsResponse(rooms []*Room, page, size, total int) *RoomsResponse <span class="cov8" title="1">{
+        data := make([]*RoomResponse, len(rooms))
+        for i, room := range rooms </span><span class="cov8" title="1">{
+                data[i] = ToRoomResponse(room)
+        }</span>
+
+        <span class="cov8" title="1">return &amp;RoomsResponse{
+                Data:   data,
+                Paging: paging.NewPageInfo(page, size, total),
+        }</span>
+}
+
+func (req *CreateRoomRequest) ToRoom() *Room <span class="cov8" title="1">{
+        return &amp;Room{
+                RoomNumber: req.RoomNumber,
+                Capacity:   req.Capacity,
+                RoomType:   req.RoomType,
+                Status:     RoomStatusActive,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package entity
+
+import (
+        "time"
+
+        "github.com/uptrace/bun"
+)
+
+type SeatStatus string
+
+const (
+        SeatStatusAvailable   SeatStatus = "AVAILABLE"
+        SeatStatusOccupied    SeatStatus = "OCCUPIED"
+        SeatStatusMaintenance SeatStatus = "MAINTENANCE"
+        SeatStatusBlocked     SeatStatus = "BLOCKED"
+)
+
+type SeatType string
+
+const (
+        SeatTypeRegular SeatType = "REGULAR"
+        SeatTypeVIP     SeatType = "VIP"
+        SeatTypeCouple  SeatType = "COUPLE"
+)
+
+type Seat struct {
+        bun.BaseModel `bun:"table:seats,alias:s"`
+
+        Id         string     `bun:"id,pk" json:"id"`
+        RoomId     string     `bun:"room_id,notnull" json:"room_id"`
+        SeatNumber string     `bun:"seat_number,notnull" json:"seat_number"`
+        RowNumber  string     `bun:"row_number,notnull" json:"row_number"`
+        SeatType   SeatType   `bun:"seat_type,notnull,default:'REGULAR'" json:"seat_type"`
+        Status     SeatStatus `bun:"status,notnull,default:'AVAILABLE'" json:"status"`
+        CreatedAt  time.Time  `bun:"created_at,nullzero,default:current_timestamp" json:"created_at"`
+        UpdatedAt  *time.Time `bun:"updated_at" json:"updated_at,omitempty"`
+}
+
+func (s *Seat) IsValid() bool <span class="cov8" title="1">{
+        if s.RoomId == "" || s.SeatNumber == "" || s.RowNumber == "" </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+
+func GetSeatTypePriceMultiplier(seatType SeatType) float64 <span class="cov8" title="1">{
+        switch seatType </span>{
+        case SeatTypeRegular:<span class="cov8" title="1">
+                return 1.0</span>
+        case SeatTypeVIP:<span class="cov8" title="1">
+                return 1.5</span>
+        case SeatTypeCouple:<span class="cov8" title="1">
+                return 2.5</span>
+        default:<span class="cov8" title="1">
+                return 1.0</span>
+        }
+}
+
+func (s *Seat) CalculatePrice(basePrice float64) float64 <span class="cov8" title="1">{
+        return basePrice * GetSeatTypePriceMultiplier(s.SeatType)
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package entity
+
+import "movie-service/internal/pkg/paging"
+
+type CreateSeatRequest struct {
+        RoomId     string   `json:"room_id" binding:"required"`
+        SeatNumber string   `json:"seat_number" binding:"required"`
+        RowNumber  string   `json:"row_number" binding:"required"`
+        SeatType   SeatType `json:"seat_type" binding:"required"`
+}
+
+type UpdateSeatRequest struct {
+        SeatNumber *string     `json:"seat_number,omitempty"`
+        RowNumber  *string     `json:"row_number,omitempty"`
+        SeatType   *SeatType   `json:"seat_type,omitempty"`
+        Status     *SeatStatus `json:"status,omitempty"`
+}
+
+type GetSeatsQuery struct {
+        Page      int        `form:"page,default=1" binding:"min=1"`
+        Size      int        `form:"size,default=10" binding:"min=1,max=500"`
+        Search    string     `form:"search"`
+        RoomId    string     `form:"room_id"`
+        SeatType  SeatType   `form:"seat_type"`
+        Status    SeatStatus `form:"status"`
+        RowNumber string     `form:"row_number"`
+}
+
+type SeatResponse struct {
+        Id         string     `json:"id"`
+        RoomId     string     `json:"room_id"`
+        SeatNumber string     `json:"seat_number"`
+        RowNumber  string     `json:"row_number"`
+        SeatType   SeatType   `json:"seat_type"`
+        Status     SeatStatus `json:"status"`
+        CreatedAt  string     `json:"created_at"`
+        UpdatedAt  *string    `json:"updated_at,omitempty"`
+}
+
+type SeatsResponse struct {
+        Data   []*SeatResponse  `json:"data"`
+        Paging *paging.PageInfo `json:"paging"`
+}
+
+func ToSeatResponse(seat *Seat) *SeatResponse <span class="cov8" title="1">{
+        if seat == nil </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">resp := &amp;SeatResponse{
+                Id:         seat.Id,
+                RoomId:     seat.RoomId,
+                SeatNumber: seat.SeatNumber,
+                RowNumber:  seat.RowNumber,
+                SeatType:   seat.SeatType,
+                Status:     seat.Status,
+                CreatedAt:  seat.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+        }
+
+        if seat.UpdatedAt != nil </span><span class="cov0" title="0">{
+                updatedAt := seat.UpdatedAt.Format("2006-01-02T15:04:05Z07:00")
+                resp.UpdatedAt = &amp;updatedAt
+        }</span>
+
+        <span class="cov8" title="1">return resp</span>
+}
+
+func ToSeatsResponse(seats []*Seat, page, size, total int) *SeatsResponse <span class="cov8" title="1">{
+        data := make([]*SeatResponse, len(seats))
+        for i, seat := range seats </span><span class="cov8" title="1">{
+                data[i] = ToSeatResponse(seat)
+        }</span>
+
+        <span class="cov8" title="1">return &amp;SeatsResponse{
+                Data:   data,
+                Paging: paging.NewPageInfo(page, size, total),
+        }</span>
+}
+
+type LockedSeatsResponse struct {
+        LockedSeatIds []string `json:"locked_seat_ids"`
+        BookedSeatIds []string `json:"booked_seat_ids"`
+}
+
+func (req *CreateSeatRequest) ToSeat() *Seat <span class="cov8" title="1">{
+        return &amp;Seat{
+                RoomId:     req.RoomId,
+                SeatNumber: req.SeatNumber,
+                RowNumber:  req.RowNumber,
+                SeatType:   req.SeatType,
+                Status:     SeatStatusAvailable,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package entity
+
+import (
+        "time"
+
+        "github.com/uptrace/bun"
+)
+
+type Movie struct {
+        bun.BaseModel `bun:"table:movies"`
+
+        Id          string    `bun:"id,pk" json:"id"`
+        Title       string    `bun:"title" json:"title"`
+        Description string    `bun:"description" json:"description"`
+        Duration    int       `bun:"duration" json:"duration"`
+        ReleaseDate time.Time `bun:"release_date" json:"release_date"`
+        Director    string    `bun:"director" json:"director"`
+        Cast        string    `bun:"cast" json:"cast"`
+        PosterUrl   string    `bun:"poster_url" json:"poster_url"`
+        TrailerUrl  string    `bun:"trailer_url" json:"trailer_url"`
+        Status      string    `bun:"status" json:"status"`
+}
+
+type Room struct {
+        bun.BaseModel `bun:"table:rooms"`
+
+        Id         string `bun:"id,pk" json:"id"`
+        RoomNumber int    `bun:"room_number" json:"room_number"`
+        Capacity   int    `bun:"capacity" json:"capacity"`
+        RoomType   string `bun:"room_type" json:"room_type"`
+        Status     string `bun:"status" json:"status"`
+}
+
+type Seat struct {
+        Id         string `bun:"id,pk" json:"id"`
+        RoomId     string `bun:"room_id" json:"room_id"`
+        SeatNumber string `bun:"seat_number" json:"seat_number"`
+        RowNumber  string `bun:"row_number" json:"row_number"`
+        SeatType   string `bun:"seat_type" json:"seat_type"`
+        Status     string `bun:"status" json:"status"`
+}
+
+type ShowtimeStatus string
+
+const (
+        ShowtimeStatusScheduled ShowtimeStatus = "SCHEDULED"
+        ShowtimeStatusOngoing   ShowtimeStatus = "ONGOING"
+        ShowtimeStatusCompleted ShowtimeStatus = "COMPLETED"
+        ShowtimeStatusCanceled  ShowtimeStatus = "CANCELED"
+)
+
+type ShowtimeFormat string
+
+const (
+        ShowtimeFormat2D   ShowtimeFormat = "2D"
+        ShowtimeFormat3D   ShowtimeFormat = "3D"
+        ShowtimeFormatIMAX ShowtimeFormat = "IMAX"
+)
+
+type Showtime struct {
+        bun.BaseModel `bun:"table:showtimes,alias:st"`
+
+        Id        string         `bun:"id,pk" json:"id"`
+        MovieId   string         `bun:"movie_id,notnull" json:"movie_id"`
+        RoomId    string         `bun:"room_id,notnull" json:"room_id"`
+        StartTime time.Time      `bun:"start_time,notnull" json:"start_time"`
+        EndTime   time.Time      `bun:"end_time,notnull" json:"end_time"`
+        Format    ShowtimeFormat `bun:"format,notnull" json:"format"`
+        BasePrice float64        `bun:"base_price,notnull,type:decimal(10,2)" json:"base_price"`
+        Status    ShowtimeStatus `bun:"status,notnull,default:'SCHEDULED'" json:"status"`
+        CreatedAt time.Time      `bun:"created_at,nullzero,default:current_timestamp" json:"created_at"`
+        UpdatedAt *time.Time     `bun:"updated_at" json:"updated_at,omitempty"`
+
+        // Relations
+        Movie *Movie  `bun:"rel:belongs-to,join:movie_id=id" json:"movie,omitempty"`
+        Room  *Room   `bun:"rel:belongs-to,join:room_id=id" json:"room,omitempty"`
+        Seats []*Seat `bun:"-" json:"seats,omitempty"`
+}
+
+func TruncateToHalfHour(t time.Time) time.Time <span class="cov8" title="1">{
+        minutes := t.Minute()
+        if minutes &lt; 30 </span><span class="cov8" title="1">{
+                return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, t.Location())
+        }</span>
+        <span class="cov8" title="1">return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 30, 0, 0, t.Location())</span>
+}
+
+func (s *Showtime) IsValid() bool <span class="cov8" title="1">{
+        if s.MovieId == "" || s.RoomId == "" </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if s.BasePrice &lt; 0 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if s.EndTime.Before(s.StartTime) || s.EndTime.Equal(s.StartTime) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+
+func (s *Showtime) IsActiveStatus() bool <span class="cov8" title="1">{
+        return s.Status == ShowtimeStatusScheduled || s.Status == ShowtimeStatusOngoing
+}</span>
+
+func (s *Showtime) IsUpcoming() bool <span class="cov8" title="1">{
+        return s.Status == ShowtimeStatusScheduled &amp;&amp; time.Now().Before(s.StartTime)
+}</span>
+
+func (s *Showtime) IsOngoing() bool <span class="cov8" title="1">{
+        now := time.Now()
+        return s.Status == ShowtimeStatusOngoing ||
+                (s.Status == ShowtimeStatusScheduled &amp;&amp; now.After(s.StartTime) &amp;&amp; now.Before(s.EndTime))
+}</span>
+
+func (s *Showtime) CalculateDuration() time.Duration <span class="cov8" title="1">{
+        return s.EndTime.Sub(s.StartTime)
+}</span>
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package entity
+
+import (
+        "time"
+
+        "movie-service/internal/pkg/paging"
+)
+
+type CreateShowtimeRequest struct {
+        MovieId   string         `json:"movie_id" binding:"required"`
+        RoomId    string         `json:"room_id" binding:"required"`
+        StartTime time.Time      `json:"start_time" binding:"required"`
+        EndTime   time.Time      `json:"end_time" binding:"required"`
+        Format    ShowtimeFormat `json:"format" binding:"required"`
+        BasePrice float64        `json:"base_price" binding:"required,min=0"`
+}
+
+type UpdateShowtimeRequest struct {
+        MovieId   *string         `json:"movie_id,omitempty"`
+        RoomId    *string         `json:"room_id,omitempty"`
+        StartTime *time.Time      `json:"start_time,omitempty"`
+        EndTime   *time.Time      `json:"end_time,omitempty"`
+        Format    *ShowtimeFormat `json:"format,omitempty"`
+        BasePrice *float64        `json:"base_price,omitempty" binding:"omitempty,min=0"`
+        Status    *ShowtimeStatus `json:"status,omitempty"`
+}
+
+type GetShowtimesQuery struct {
+        Page         int            `form:"page,default=1" binding:"min=1"`
+        Size         int            `form:"size,default=10" binding:"min=1,max=1000"`
+        Search       string         `form:"search"`
+        MovieId      string         `form:"movie_id"`
+        RoomId       string         `form:"room_id"`
+        Format       ShowtimeFormat `form:"format"`
+        Status       ShowtimeStatus `form:"status"`
+        DateFrom     string         `form:"date_from"`
+        DateTo       string         `form:"date_to"`
+        ExcludeEnded bool           `form:"exclude_ended"`
+}
+
+type ShowtimeResponse struct {
+        Id        string         `json:"id"`
+        MovieId   string         `json:"movie_id"`
+        RoomId    string         `json:"room_id"`
+        StartTime string         `json:"start_time"`
+        EndTime   string         `json:"end_time"`
+        Format    ShowtimeFormat `json:"format"`
+        BasePrice float64        `json:"base_price"`
+        Status    ShowtimeStatus `json:"status"`
+        Duration  string         `json:"duration"`
+        CreatedAt string         `json:"created_at"`
+        UpdatedAt *string        `json:"updated_at,omitempty"`
+        Movie     *Movie         `json:"movie,omitempty"`
+        Room      *Room          `json:"room,omitempty"`
+}
+
+type ShowtimesResponse struct {
+        Data   []*ShowtimeResponse `json:"data"`
+        Paging *paging.PageInfo    `json:"paging"`
+}
+
+type ShowtimeWithDetailsResponse struct {
+        Id         string         `json:"id"`
+        MovieId    string         `json:"movie_id"`
+        MovieName  string         `json:"movie_name,omitempty"`
+        RoomId     string         `json:"room_id"`
+        RoomNumber int            `json:"room_number,omitempty"`
+        StartTime  string         `json:"start_time"`
+        EndTime    string         `json:"end_time"`
+        Format     ShowtimeFormat `json:"format"`
+        BasePrice  float64        `json:"base_price"`
+        Status     ShowtimeStatus `json:"status"`
+        Duration   string         `json:"duration"`
+        CreatedAt  string         `json:"created_at"`
+        UpdatedAt  *string        `json:"updated_at,omitempty"`
+}
+
+type ShowtimeBookingResponse struct {
+        Id        string         `json:"id"`
+        StartTime string         `json:"start_time"`
+        EndTime   string         `json:"end_time"`
+        Format    ShowtimeFormat `json:"format"`
+        BasePrice float64        `json:"base_price"`
+        Status    ShowtimeStatus `json:"status"`
+        Duration  string         `json:"duration"`
+        CreatedAt string         `json:"created_at"`
+        Movie     *Movie         `json:"movie"`
+        Room      *Room          `json:"room"`
+        Seats     []*Seat        `json:"seats"`
+}
+
+func ToShowtimeBookingResponse(showtime *Showtime) *ShowtimeBookingResponse <span class="cov0" title="0">{
+        if showtime == nil </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov0" title="0">return &amp;ShowtimeBookingResponse{
+                Id:        showtime.Id,
+                StartTime: showtime.StartTime.Format("2006-01-02T15:04:05Z07:00"),
+                EndTime:   showtime.EndTime.Format("2006-01-02T15:04:05Z07:00"),
+                Format:    showtime.Format,
+                BasePrice: showtime.BasePrice,
+                Status:    showtime.Status,
+                Duration:  showtime.CalculateDuration().String(),
+                CreatedAt: showtime.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+                Movie:     showtime.Movie,
+                Room:      showtime.Room,
+                Seats:     showtime.Seats,
+        }</span>
+}
+
+func ToShowtimeResponse(showtime *Showtime) *ShowtimeResponse <span class="cov0" title="0">{
+        if showtime == nil </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov0" title="0">resp := &amp;ShowtimeResponse{
+                Id:        showtime.Id,
+                MovieId:   showtime.MovieId,
+                RoomId:    showtime.RoomId,
+                StartTime: showtime.StartTime.Format("2006-01-02T15:04:05Z07:00"),
+                EndTime:   showtime.EndTime.Format("2006-01-02T15:04:05Z07:00"),
+                Format:    showtime.Format,
+                BasePrice: showtime.BasePrice,
+                Status:    showtime.Status,
+                Duration:  showtime.CalculateDuration().String(),
+                CreatedAt: showtime.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+                Movie:     showtime.Movie,
+                Room:      showtime.Room,
+        }
+
+        if showtime.UpdatedAt != nil </span><span class="cov0" title="0">{
+                updatedAt := showtime.UpdatedAt.Format("2006-01-02T15:04:05Z07:00")
+                resp.UpdatedAt = &amp;updatedAt
+        }</span>
+
+        <span class="cov0" title="0">return resp</span>
+}
+
+func ToShowtimesResponse(showtimes []*Showtime, page, size, total int) *ShowtimesResponse <span class="cov0" title="0">{
+        data := make([]*ShowtimeResponse, len(showtimes))
+        for i, showtime := range showtimes </span><span class="cov0" title="0">{
+                data[i] = ToShowtimeResponse(showtime)
+        }</span>
+
+        <span class="cov0" title="0">return &amp;ShowtimesResponse{
+                Data:   data,
+                Paging: paging.NewPageInfo(page, size, total),
+        }</span>
+}
+
+func (req *CreateShowtimeRequest) ToShowtime() *Showtime <span class="cov8" title="1">{
+        startTime := TruncateToHalfHour(req.StartTime)
+        endTime := TruncateToHalfHour(req.EndTime)
+
+        if endTime.Before(startTime) || endTime.Equal(startTime) </span><span class="cov8" title="1">{
+                endTime = startTime.Add(time.Hour * 2)
+        }</span>
+
+        <span class="cov8" title="1">return &amp;Showtime{
+                MovieId:   req.MovieId,
+                RoomId:    req.RoomId,
+                StartTime: startTime,
+                EndTime:   endTime,
+                Format:    req.Format,
+                BasePrice: req.BasePrice,
+                Status:    ShowtimeStatusScheduled,
+        }</span>
+}
+
+func (req *CreateShowtimeRequest) IsValid() bool <span class="cov8" title="1">{
+        if req.MovieId == "" || req.RoomId == "" </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if req.BasePrice &lt; 0 </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">if req.EndTime.Before(req.StartTime) || req.EndTime.Equal(req.StartTime) </span><span class="cov8" title="1">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return true</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
